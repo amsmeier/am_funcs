@@ -1,5 +1,5 @@
 % generate versions of noise correlation table when considering locomotion trials, stationary trials, or all trials combined
-% for reviewer 1 public 6
+% for reviewer 2 rec. 2
 
 
 
@@ -121,3 +121,4 @@ for icond = 1:length(conditions)
 
 
 end
+
