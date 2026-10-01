@@ -3,6 +3,7 @@
 %%% cortable must be loaded first
 %%% include_temp will be determined in this upper level script
 %
+% textscatter requires text analytics toolbox
 
 paths = setpaths_locmod(); 
 
@@ -178,7 +179,7 @@ if plot_modules_overlaid
             for istar = 1:4
                 starrows = plotdat{ivar}.sgnf_patch_interpatch == istar;
                 nstars = nnz(starrows);
-                textscat = textscatter(plotdat{ivar}.bin_centers(starrows), stars_yloc(starrows), repmat({repmat('*',1,istar)},nstars,1), 'TextDensityPercentage',100);
+                textscat = textscatter(plotdat{ivar}.bin_centers(starrows), stars_yloc(starrows), repmat({repmat('*',1,istar)},nstars,1), 'TextDensityPercentage',100); % requires text analytics toolbox
                 textscat.ColorData = pars.star_color; 
                 textscat.FontSize = pars.star_font_size;
                 textscat.FontName = pars.star_font_name; 

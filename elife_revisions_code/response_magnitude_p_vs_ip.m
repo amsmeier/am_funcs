@@ -4,7 +4,7 @@
 paths = setpaths_locmod(); 
 
 %% load roitable
-% load([paths.analyses, filesep, 'cells_20260615.mat']) %cells_2026 file contains roitable with resp_mean already included
+load([paths.analyses, filesep, 'cells_20260615.mat']) %cells_2026 file contains roitable with resp_mean already included
 
 %% compute mean response magnitudes and save
 
@@ -37,14 +37,6 @@ if recompute_resp_mean % better to skip if already computed.... this loop can ta
     fprintf(['..... Took ', num2str(respmeantoc), 'sec to compute resp_mean'])
     % tic; save([paths.analyses, filesep,'cells_.mat'],'roitable', '-v7.3'); toc
 end
-
-
-
-
-
-
-
-
 
 %% compare p vs. ip - code from tuning_stats script
 
@@ -434,3 +426,26 @@ if ops.show_refline && ... % show line through y=0
     hrefline.Color = ops.refline_color; 
     hrefline.LineWidth = ops.refline_width;
 end
+
+
+%% simple comparison: resp_mean predicted by module while controlling for subject
+% 1. Ensure categorical variables are properly formatted
+% roitable.sub_cat = categorical(roitable.sub);
+% roitable.inpatch_cat = categorical(roitable.inpatch);
+
+% 2. Define the LMM formula
+% 'mean ~ inpatch' evaluates the fixed effect of the module
+% '(1|sub)' adds a random intercept for each mouse to control for baseline differences
+lmeFormula = 'resp_mean ~ inpatch + (1|sub)';
+
+% 3. Fit the Linear Mixed-Effects Model
+lme = fitlme(roitable(ops.meets_criteria,:), lmeFormula);
+
+% 4. Display the comprehensive model results
+disp(lme);
+
+% 5. Test the overall significance of the 'inpatch' module
+% This acts like the ANOVA p-value for your main predictor
+moduleStats = anova(lme);
+disp('--- ANOVA-style Main Effects Table ---');
+disp(moduleStats);
