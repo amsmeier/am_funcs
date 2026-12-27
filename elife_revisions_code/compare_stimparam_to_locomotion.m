@@ -1,15 +1,17 @@
 
+%%% check whether locomotion changes depends on stimulus identity
+% for reviewer 3 public comment 1
+%%% first load locomotion vs. stim parameters timepoints for each subject
+
+
+
 % load("C:\temp\F\20015\2020-05-18\tuningdat.mat")
 
 close all
 
  paths = setpaths_locmod(); 
 
-%%% check whether locomotion changes depends on stimulus identity
-% for reviewer 3 public comment 1
-%%% first load locomotion vs. stim parameters timepoints for each subject
-
-rerun_tabulate_subjects = 1; % if true, regenerate and save the table; otherwise, try to load it from disk
+rerun_tabulate_subjects = 0; % if true, regenerate and save the table; otherwise, try to load it from disk
 
 op.stimparams_long = {"stim_sf_cyclesperdeg","stim_tf_hz","stim_orient_deg"}; % original names in events table 
     op.stimpars =    {"sf",                     "tf",       "orient"}; 

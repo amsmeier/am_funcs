@@ -142,6 +142,9 @@ end
 
 %% addapted from cor_plotting_multi_groups
  %%% plot pairwise correlations while varying multiple parameters
+% may need to set to system theme off of dark mode first
+
+
 if plot_cor_vs_distance
 
      close all
@@ -151,9 +154,14 @@ if plot_cor_vs_distance
         cortable = cor{thiscon,"cor"}{1}; 
 
         %%% include_temp will be determined in this upper level script
-    
        
         clear pars include_temp matchrows labels_to_plot vals_to_plot ebar
+
+         pars.save_figure = 1; 
+            pars.distcurve_savename = fullfile(paths.figs, ['fig 3 supp -- cor_by_distance_',thiscon,'-trials_']); % rest/noise will be appended
+            pars.interval_savename = fullfile(paths.figs, ['fig 3 supp -- cor_bargraph_',thiscon,'-trials_']); % rest/noise will be appended
+        
+        
         include_temp = true(height(cortable),1); % initialize
         titlestring = ['... locomotion condition = ',thiscon,'...']; 
         
@@ -177,9 +185,7 @@ if plot_cor_vs_distance
         %         pars.noise_ylim = [0.0 0.125]; 
         %         pars.noise_ylim = [0.01 0.3]; 
                 pars.noise_ylim = [0.0 0.22]; 
-            pars.save_figure = 0; 
-                pars.distcurve_savename = 'F:\thesis\figs\fig 3 -- cor_by_distance_'; % rest/noise will be appended
-                pars.interval_savename = 'F:\thesis\figs\fig 3 -- cor_bargraph_'; % rest/noise will be appended
+
         
         % interval plotting options 
         run_interval_plotting = 0; %%% plot aggregated cor values from a specific distance interval (make sure plot_modules_overlaid==true)

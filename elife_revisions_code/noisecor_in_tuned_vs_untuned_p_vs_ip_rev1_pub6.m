@@ -9,7 +9,7 @@
 
 %% params
 pars.umdist_minmax = [0 inf]; % distance range for inclusion of roi pairs
-pars.umdist_minmax = [275 425]; % distance range for inclusion of roi pairs
+% pars.umdist_minmax = [275 425]; % distance range for inclusion of roi pairs
 
 %% paths
 paths = setpaths_locmod(); 
@@ -44,3 +44,35 @@ cortable = cortable(matchrows,:); clear matchrows
 % 2 level anova
 %%%%%%%%%% [p, tbl, stats] = anovan(outcome, {predictorA, predictorB}, 'model', 2, 'varnames', {'PredictorA', 'PredictorB'});
 [p, tbl, stats] = anovan(cortable.corcoef_noise, {cortable.quantgroup_pair, cortable.locm_pair_sgnf}, 'model', 2, 'varnames', {'quantgroup_pair', 'locm_pair_sgnf'});
+
+
+
+%% Check directionality: group means, differences, and post-hoc tests
+% 1. Mean (and SEM) noise correlation for each of the 6 groups
+grp_stats = groupsummary(cortable, {'quantgroup_pair', 'locm_pair_sgnf'}, {'mean', 'std'}, 'corcoef_noise');
+grp_stats.sem_corcoef_noise = grp_stats.std_corcoef_noise ./ sqrt(grp_stats.GroupCount);
+disp('=== Group Means (1=IP-IP, 2=IP-P, 3=P-P; locm 0=neither, 2=both) ===')
+disp(grp_stats)
+
+% 2. Main effect means (collapsed across the other factor)
+disp('=== Mean by quantgroup_pair ===')
+disp(groupsummary(cortable, 'quantgroup_pair', 'mean', 'corcoef_noise'))
+disp('=== Mean by locm_pair_sgnf ===')
+disp(groupsummary(cortable, 'locm_pair_sgnf', 'mean', 'corcoef_noise'))
+
+% 3. Interaction check: (locm=2 minus locm=0) within each module pair type
+m_ipip_0 = grp_stats.mean_corcoef_noise(grp_stats.quantgroup_pair==1 & grp_stats.locm_pair_sgnf==0);
+m_ipip_2 = grp_stats.mean_corcoef_noise(grp_stats.quantgroup_pair==1 & grp_stats.locm_pair_sgnf==2);
+m_ipp_0  = grp_stats.mean_corcoef_noise(grp_stats.quantgroup_pair==2 & grp_stats.locm_pair_sgnf==0);
+m_ipp_2  = grp_stats.mean_corcoef_noise(grp_stats.quantgroup_pair==2 & grp_stats.locm_pair_sgnf==2);
+m_pp_0   = grp_stats.mean_corcoef_noise(grp_stats.quantgroup_pair==3 & grp_stats.locm_pair_sgnf==0);
+m_pp_2   = grp_stats.mean_corcoef_noise(grp_stats.quantgroup_pair==3 & grp_stats.locm_pair_sgnf==2);
+
+fprintf('\n=== Effect of locomotion responsivity (locm=2 minus locm=0) ===\n')
+fprintf('IP-IP (M2-/M2-): %.4f (%.4f -> %.4f)\n', m_ipip_2 - m_ipip_0, m_ipip_0, m_ipip_2)
+fprintf('IP-P  (M2-/M2+): %.4f (%.4f -> %.4f)\n', m_ipp_2 - m_ipp_0,   m_ipp_0,  m_ipp_2)
+fprintf('P-P   (M2+/M2+): %.4f (%.4f -> %.4f)\n', m_pp_2 - m_pp_0,     m_pp_0,   m_pp_2)
+
+% 4. Post-hoc pairwise comparisons across all 6 combinations (with interactive plot)
+figure;
+[c, m, h, gnames] = multcompare(stats, 'Dimension', [1 2]);

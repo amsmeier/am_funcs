@@ -5,6 +5,7 @@
 %
 % textscatter requires text analytics toolbox
 
+clear
 paths = setpaths_locmod(); 
 
 if ~exist('cortable','var')
@@ -13,14 +14,14 @@ if ~exist('cortable','var')
 end
 
 close all
-clear pars include_temp matchrows labels_to_plot vals_to_plot ebar
+% % % % % % clear pars include_temp matchrows labels_to_plot vals_to_plot ebar
 include_temp = true(height(cortable),1); % initialize
 titlestring = ''; 
 
 %%
 plot_modules_overlaid = 1; % plot P-P, P-IP, IP-IP on the same axis... leave on if running interval plotting
-    pars.plot_noise = 1; 
-    pars.plot_rest = 0; 
+    pars.plot_noise = 0; 
+    pars.plot_rest = 1; 
     %%%%%%% run_sorting_function must be turned on for changes to include_temp to take effect
     pars.run_sorting_function = 1; %% run pairwise_cor_plotting.m (slow); if false, use the data already in the workspace
     pars.overlay_subplots = 0; % plot overlaid axes in subplots
@@ -96,7 +97,7 @@ include_temp = include_temp & all(cortable.sf_sgnf | cortable.tf_sgnf | cortable
 % include_temp = include_temp & all(cortable.sf_sgnf | cortable.tf_sgnf | cortable.orient_sgnf | cortable.rf_sgnf | cortable.rspv_pval<0.05, 2); % tuned for sf/tf/orient/rf or general responsiveness
 % include_temp = include_temp & all(cortable.rf_sgnf,2); [titlestring, ' rf_sgnf']; % require both cells to be rf tuned
 
-include_temp = include_temp & all(cortable.stim_on_rf,2); titlestring = [titlestring, ' stim_on_rf']; %%% both cells had the stimulus overlapping with their RFs
+% include_temp = include_temp & all(cortable.stim_on_rf,2); titlestring = [titlestring, ' stim_on_rf']; %%% both cells had the stimulus overlapping with their RFs
 %     include_temp = include_temp & all(~cortable.stim_on_rf,2); titlestring = [titlestring, ' ~stim_on_rf']; %%% neither cell had the stimulus overlapping with their RF
 % include_temp = include_temp & all(cortable.locm_sgnf,2); titlestring = [titlestring, ' locm_sgnf']; %%% both cells in pair locomotion responsive in darkness
 %   include_temp = include_temp & all(~cortable.locm_sgnf,2); titlestring = [titlestring, ' ~locm_sgnf']; %%% both cells in pair locomotion non-responsive in darkness

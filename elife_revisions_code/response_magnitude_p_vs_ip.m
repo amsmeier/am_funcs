@@ -33,7 +33,7 @@ if recompute_resp_mean % better to skip if already computed.... this loop can ta
     roitable.resp_mean = resp_mean; clear resp_mean
     
 
-    % respmeantoc = toc(respmeantic);
+    respmeantoc = toc(respmeantic);
     fprintf(['..... Took ', num2str(respmeantoc), 'sec to compute resp_mean'])
     % tic; save([paths.analyses, filesep,'cells_.mat'],'roitable', '-v7.3'); toc
 end

@@ -32,6 +32,8 @@ paths.fig_funcs = [paths.code, filesep, 'fig_funcs'];
 paths.downloaded = [paths.code, filesep, 'downloaded'];
 paths.gaussfit = [paths.downloaded, filesep, 'gaussfit']; 
 paths.analyses = [paths.data, filesep, 'analyses']; 
+paths.elife_revisions = fullfile(paths.code, 'elife_revisions_code');
+paths.figs = [paths.data, filesep, 'figs_elife_revision']; % default place to save key figures intended for papers
 paths.subjects_master = [paths.data, filesep, 'analysis_master.xlsx']; % list of analyzable subjects
 
  paths_to_add =  {paths.code;...
@@ -44,6 +46,7 @@ paths.subjects_master = [paths.data, filesep, 'analysis_master.xlsx']; % list of
      paths.downloaded;...
      paths.gaussfit;...
      paths.data;...
+     paths.elife_revisions
 };
 
  addpath(paths_to_add{:});
