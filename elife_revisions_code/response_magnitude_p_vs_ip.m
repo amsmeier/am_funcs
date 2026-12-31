@@ -4,9 +4,11 @@
 paths = setpaths_locmod(); 
 
 %% load roitable
-load([paths.analyses, filesep, 'cells_20260615.mat']) %cells_2026 file contains roitable with resp_mean already included
+% load([paths.analyses, filesep, 'cells_20260615.mat']) %cells_2026 file contains roitable with resp_mean already included
 
 %% compute mean response magnitudes and save
+
+save_bar_fig = 1; % 1 = save bargraph as 300 dpi PNG into paths.figs, 0 = don't save
 
 recompute_resp_mean = 1; 
 
@@ -336,8 +338,85 @@ if ops.plot_bargraph
     if isfield(ops,'ylim'); ylim(ops.ylim); end
     if isfield(ops,'xlim'); xlim(ops.xlim); end
     if ops.axis_font_bold; set(gca,'FontWeight','bold'); end
-    set(gca,'LooseInset',get(gca,'TightInset')+[0 0 0.005 0]) % crop borders
+
+    % Y-axis label when resp_mean is the selected dependent variable
+    if strcmp(ops.varname, 'resp_mean')
+        ylabel(hax, 'Mean trial \DeltaF/F', 'Interpreter', 'tex', ...
+            'FontName', ops.font_name, 'FontSize', ops.axis_font_size, ...
+            'FontWeight', 'bold');
+    end
+
+    % X-axis annotation matching Fig. 2C when splitting by quantile
+    if strcmp(ops.sorting_var, 'quantile')
+        % Lock y-limits to [0, auto_max] so the annotation doesn't expand the axis downward
+        if ~isfield(ops, 'ylim')
+            yl = ylim(hax);
+            yl(1) = 0;
+            ylim(hax, yl);
+        else
+            yl = ylim(hax);
+        end
+        yr = diff(yl);
+        xmid = mean([1, nquants]);
+
+        % Shrink axes height and raise bottom margin FIRST so all 3 rows fit cleanly
+        set(hax, 'Units', 'normalized');
+        set(hax, 'LooseInset', get(hax, 'TightInset') + [0 0 0.005 0]);
+        pos = hax.Position;
+        hax.Position = [pos(1), pos(2) + 0.20, pos(3), pos(4) - 0.20];
+
+        % Vertical positions below the x-axis & tick numbers (tighter spacing)
+        y_arrow = yl(1) - 0.16 * yr;
+        y_tick  = 0.025 * yr;
+        y_lbl2  = yl(1) - 0.23 * yr;
+        y_quant = yl(1) - 0.30 * yr;
+
+        hold(hax, 'on');
+        % Double-headed arrow shaft + center vertical divider tick
+        plot(hax, [2.15, 4.85], [y_arrow, y_arrow], 'k-', 'LineWidth', 1.8, 'Clipping', 'off');
+        plot(hax, [xmid, xmid], [y_arrow - y_tick, y_arrow + y_tick], 'k-', 'LineWidth', 1.8, 'Clipping', 'off');
+
+        % Left/right arrowheads
+        aw = 0.28;        % arrow head width (x units)
+        ah = 0.018 * yr;  % arrow head half-height (y units)
+        patch(hax, [2.15, 2.15+aw, 2.15+aw], [y_arrow, y_arrow+ah, y_arrow-ah], 'k', ...
+            'EdgeColor', 'none', 'Clipping', 'off');
+        patch(hax, [4.85, 4.85-aw, 4.85-aw], [y_arrow, y_arrow+ah, y_arrow-ah], 'k', ...
+            'EdgeColor', 'none', 'Clipping', 'off');
+
+        % Text labels
+        text(hax, 1.35, y_arrow, 'M2-', 'HorizontalAlignment', 'center', ...
+            'VerticalAlignment', 'middle', 'FontName', ops.font_name, ...
+            'FontSize', ops.axis_font_size - 2, 'FontWeight', 'bold', 'Clipping', 'off');
+        text(hax, 1.35, y_lbl2, 'Interpatch', 'HorizontalAlignment', 'center', ...
+            'VerticalAlignment', 'middle', 'FontName', ops.font_name, ...
+            'FontSize', ops.axis_font_size - 2, 'FontWeight', 'bold', 'Clipping', 'off');
+
+        text(hax, 5.65, y_arrow, 'M2+', 'HorizontalAlignment', 'center', ...
+            'VerticalAlignment', 'middle', 'FontName', ops.font_name, ...
+            'FontSize', ops.axis_font_size - 2, 'FontWeight', 'bold', 'Clipping', 'off');
+        text(hax, 5.65, y_lbl2, 'Patch', 'HorizontalAlignment', 'center', ...
+            'VerticalAlignment', 'middle', 'FontName', ops.font_name, ...
+            'FontSize', ops.axis_font_size - 2, 'FontWeight', 'bold', 'Clipping', 'off');
+
+        text(hax, xmid, y_quant, 'Quantile', 'HorizontalAlignment', 'center', ...
+            'VerticalAlignment', 'middle', 'FontName', ops.font_name, ...
+            'FontSize', ops.axis_font_size - 1, 'FontWeight', 'bold', 'Clipping', 'off');
+        hold(hax, 'off');
+
+        % Re-enforce locked y-limits so the axis never extends to -0.05
+        ylim(hax, yl);
+    else
+        set(gca,'LooseInset',get(gca,'TightInset')+[0 0 0.005 0]) % crop borders
+    end
+
     set(gca,'Box','off')
+
+    if save_bar_fig
+        out_name = sprintf('%s_by_%s.png', ops.varname, ops.sorting_var);
+        exportgraphics(hfig, fullfile(paths.figs, out_name), 'Resolution', 300);
+        fprintf('Saved figure to %s\n', fullfile(paths.figs, out_name));
+    end
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% violin and boxplot %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

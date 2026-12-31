@@ -1,21 +1,26 @@
-
 %%% check whether locomotion changes depends on stimulus identity
 % for reviewer 3 public comment 1
 %%% first load locomotion vs. stim parameters timepoints for each subject
-
-
 
 % load("C:\temp\F\20015\2020-05-18\tuningdat.mat")
 
 close all
 
- paths = setpaths_locmod(); 
+paths = setpaths_locmod(); 
 
-rerun_tabulate_subjects = 0; % if true, regenerate and save the table; otherwise, try to load it from disk
+% --- USER OPTIONS / TOGGLES ---
+rerun_tabulate_subjects  = 0;            % if true, regenerate and save the table; otherwise, try to load it from disk
+op.show_subplot_titles   = false;        % toggle subfig-level labels ("Mouse: ####")
+op.show_top_titles       = false;        % toggle top-level figure titles (sgtitle)
+op.save_figs             = true;         % toggle saving the 3 results figures as 300 dpi .png in paths.figs
+op.n_boot                = 1000;         % number of bootstrap iterations for orientation error bar arcs
+
+% op.sf_tf_predictor_mode = 'ordinal'; % 'ordinal' (ranks) or 'continuous' (raw c/deg or Hz) — applies to both plots and LME tests
+op.sf_tf_predictor_mode  = 'continuous'; % 'ordinal' (ranks) or 'continuous' (raw c/deg or Hz) — applies to both plots and LME tests
 
 op.stimparams_long = {"stim_sf_cyclesperdeg","stim_tf_hz","stim_orient_deg"}; % original names in events table 
-    op.stimpars =    {"sf",                     "tf",       "orient"}; 
-op.n_stimpars = length(op.stimparams_long); 
+op.stimpars        = {"sf",                  "tf",        "orient"}; 
+op.n_stimpars      = length(op.stimparams_long); 
 
 %% LOAD OR COMPILE DATA
 if ~rerun_tabulate_subjects
@@ -27,8 +32,8 @@ else
     runs = runs(runs.analyze_plane == 1,:); % keep only planes that have be marked for analysis
     runs.analyze_plane = [];  
     [~, first_run_idx] = unique(runs(:, {'sub', 'day'}), 'stable'); % Find the indices of the first unique combination of subject and day
-        runs = runs(first_run_idx, :); clear first_run_idx; % Filter the runs table to keep only those rows
-    runs = replace_table_strings(runs,'F:',paths.data); %  replace "F:" in every path of analysis_master.xlxs with the actual data path of the computer
+    runs = runs(first_run_idx, :); clear first_run_idx; % Filter the runs table to keep only those rows
+    runs = replace_table_strings(runs,'F:',paths.data); % replace "F:" in every path of analysis_master.xlxs with the actual data path of the computer
     nruns = height(runs);
     runs.ev = cell(nruns,1); 
     
@@ -49,87 +54,30 @@ else
     save([paths.analyses, filesep, 'stimparam_vs_locomotion'],'runs','op')
 end
 
-% %% generate plots for sf, tf, orient - scatter plot with point for each run, color coded by subject
-% % this section looks at 'scope events'.... we should not use this discretization - instead discretize per trial
-% 
-% hfig = figure('Color','w','WindowState', 'maximized');
-% subs = unique(runs.sub);
-% subs = table(subs,'VariableNames',{'sub'});
-% nsubs = height(subs);
-% for ipar = op.n_stimpars
-%     thispar_long = op.stimparams_long{ipar};
-%     thispar = op.stimpars{ipar};
-%     subplot(1,ipar,op.n_stimpars)
-% 
-%     for isub = 1:nsubs
-%         thissub = subs.sub{isub};
-% 
-%         switch thispar
-%             case {'sf','tf'}
-% 
-%                % get spearman correlation between locomotion and stim param value in this run 
-%                 [rho,pval] = corr([runs.('ev'){irun}{:,thispar_long}, runs.('ev'){irun}{:,'locomotion_forw_mpersec'}] ,'Type','Spearman', 'rows','complete')
-%             case 'orient'
-% 
-%         end
-%     end
-% 
-% end
-
 %% trial to trial locm vs. stim param
 
-% hfig = figure('Color','w','WindowState', 'maximized');
 subs = table(unique(runs.sub),'VariableNames',{'sub'},'RowNames',unique(runs.sub));
-    nsubs = height(subs);
-    subs.locm_trials_sf = cell(nsubs,1);
-    subs.locm_trials_tf = cell(nsubs,1);
-    subs.locm_trials_orient = cell(nsubs,1);
-
+nsubs = height(subs);
+subs.locm_trials_sf = cell(nsubs,1);
+subs.locm_trials_tf = cell(nsubs,1);
+subs.locm_trials_orient = cell(nsubs,1);
 
 for ipar = 1:op.n_stimpars
     thispar_long = op.stimparams_long{ipar};
     thispar = op.stimpars{ipar};
-    hfig = figure;
 
     for isub = 1:nsubs
         thissub = subs.sub{isub};
         
         runs_this_sub_idx = find(ismember(runs.sub, thissub)); 
         nruns_this_sub = length(runs_this_sub_idx); 
-        locm_trials_thispar = cell(1,nruns_this_sub);
         subs{thissub,['locm_trials_',char(thispar)]} = {cell(1,nruns_this_sub)}; 
 
         for irun_this_sub = 1:length(runs_this_sub_idx)
             run_idx = runs_this_sub_idx(irun_this_sub); 
-            % locm_trials_thispar{irun_this_sub} = runs.locm_trials{run_idx}; % store trial locm data for this run for this subject
-        
-
-            switch thispar
-                case {'sf','tf'}
-                    % % % simple corr:
-                    % % % parvals = runs.locm_trials{run_idx}.(thispar){:,thispar}; 
-                    % % % locm_vals = runs.locm_trials{run_idx}.(thispar).locm_forw_mps; 
-                    % % % [h p] = corrcoef(repmat(parvals,1,size(locm_vals,2)),...
-                    % % %     locm_vals, 'Rows', 'complete');
-     
-                case 'orient'
-    
-            end
-
             subs{thissub,['locm_trials_',char(thispar)]}{1}{1,irun_this_sub} = runs.locm_trials{run_idx}.(thispar); 
-
-
         end
-
-        % from locm_trial_thispar, generate plot of this par for this subject
-        %%% one bar plus error bars for each run
-
-
-        % subplot(2,5,isub)
-
-
     end
-
 end
 
 %% plotting slope of locomotion against parameter for each run for each mouse
@@ -140,13 +88,18 @@ nsubs = height(subs); % Total number of mice
 num_cols = min(3, nsubs);
 num_rows = ceil(nsubs / num_cols);
 
+% Ensure output directory exists if saving figures
+if op.save_figs && ~exist(paths.figs, 'dir')
+    mkdir(paths.figs);
+end
+
 for p = 1:num_params
     param_name = char(op.stimpars{p}); 
     col_name = ['locm_trials_' param_name]; 
     
     % Create one figure per parameter, set background to white ('Color', 'w')
-    figure('Name', sprintf('Param: %s - Speed Slopes Across Mice', param_name), ...
-           'WindowState', 'maximized', 'Color', 'w'); 
+    hfig = figure('Name', sprintf('Param: %s - Speed Slopes Across Mice', param_name), ...
+                  'WindowState', 'maximized', 'Color', 'w'); 
            
     for mouse_idx = 1:nsubs
         mouse_id = char(subs.sub{mouse_idx});
@@ -191,8 +144,14 @@ for p = 1:num_params
                     % For circular data (0-360 drifting gratings), use radians
                     val = param_vals(i) * (pi / 180); 
                 else
-                    % For sf and tf, use ordinal ranks
-                    val = param_ranks(i); 
+                    % For sf and tf, switch based on op.sf_tf_predictor_mode
+                    if strcmpi(op.sf_tf_predictor_mode, 'ordinal')
+                        val = param_ranks(i);
+                    elseif strcmpi(op.sf_tf_predictor_mode, 'continuous')
+                        val = double(param_vals(i));
+                    else
+                        error('Invalid op.sf_tf_predictor_mode: "%s". Must be ''ordinal'' or ''continuous''.', op.sf_tf_predictor_mode);
+                    end
                 end
                 
                 X = [X; repmat(val, length(trials_for_param), 1)];
@@ -217,9 +176,8 @@ for p = 1:num_params
                     phis(r) = phi;
                     
                     % Bootstrap 95% CI for the preferred angle
-                    n_boot = 500;
-                    boot_diffs = NaN(n_boot, 1);
-                    for b = 1:n_boot
+                    boot_diffs = NaN(op.n_boot, 1);
+                    for b = 1:op.n_boot
                         idx = randi(length(Y), length(Y), 1); % Resample
                         b_mdl = fitlm([X_cos(idx), X_sin(idx)], Y(idx));
                         b_cos = b_mdl.Coefficients.Estimate(2);
@@ -279,14 +237,16 @@ for p = 1:num_params
             
             % Formatting polar axes
             ax.ThetaAxisUnits = 'degrees'; % Show labels in degrees instead of radians
-            title(ax, sprintf('Mouse: %s', mouse_id), 'Interpreter', 'none');
+            if op.show_subplot_titles
+                title(ax, sprintf('Mouse: %s', mouse_id), 'Interpreter', 'none');
+            end
             
         else
             ax = ax_temp;
             hold(ax, 'on');
             
             % Draw the standard bars for sf and tf
-            b = bar(ax, 1:num_runs, slopes, 'FaceColor', [0.7 0.7 0.7]);
+            bar(ax, 1:num_runs, slopes, 'FaceColor', [0.7 0.7 0.7]);
             
             % Draw the error bars
             errorbar(ax, 1:num_runs, slopes, err_neg, err_pos, 'k.', ...
@@ -297,19 +257,45 @@ for p = 1:num_params
             
             % Formatting cartesian axes
             xlabel(ax, 'Run');
-            ylabel(ax, 'Slope (\Delta speed per rank)');
+            if strcmpi(op.sf_tf_predictor_mode, 'ordinal')
+                ylabel(ax, 'Slope (\Delta speed per rank)', 'Interpreter', 'tex');
+            else
+                if strcmp(param_name, 'sf')
+                    ylabel(ax, 'Slope (\Delta speed per c/deg)', 'Interpreter', 'tex');
+                else
+                    ylabel(ax, 'Slope (\Delta speed per Hz)', 'Interpreter', 'tex');
+                end
+            end
             xticks(ax, 1:num_runs);
             box(ax, 'off');
             set(ax, 'TickDir', 'out');
-            title(ax, sprintf('Mouse: %s', mouse_id), 'Interpreter', 'none');
+            if op.show_subplot_titles
+                title(ax, sprintf('Mouse: %s', mouse_id), 'Interpreter', 'none');
+            end
+        end
+        
+        % Remove the 3-dot axes toolbar in the top right of each panel
+        ax.Toolbar.Visible = 'off';
+    end
+    
+    % Overall title for the entire figure (togglable)
+    if op.show_top_titles
+        if strcmp(param_name, 'orient')
+            sgtitle('Directional Running Bias (Magnitude & Preferred Angle)', 'Interpreter', 'none');
+        else
+            if strcmpi(op.sf_tf_predictor_mode, 'ordinal')
+                sgtitle(sprintf('Linear Trend of Trial Speed vs. %s Rank', param_name), 'Interpreter', 'none');
+            else
+                sgtitle(sprintf('Linear Trend of Trial Speed vs. %s (Continuous)', param_name), 'Interpreter', 'none');
+            end
         end
     end
     
-    % Overall title for the entire figure
-    if strcmp(param_name, 'orient')
-        sgtitle(sprintf('Directional Running Bias (Magnitude & Preferred Angle)'), 'Interpreter', 'none');
-    else
-        sgtitle(sprintf('Linear Trend of Trial Speed vs. %s Rank', param_name), 'Interpreter', 'none');
+    % Save figure as 300 dpi PNG in paths.figs (togglable)
+    if op.save_figs
+        save_path = fullfile(paths.figs, sprintf('stimparam_vs_locomotion_%s.png', param_name));
+        exportgraphics(hfig, save_path, 'Resolution', 300, 'BackgroundColor', 'white');
+        fprintf('Saved figure: %s\n', save_path);
     end
 end
 
@@ -370,7 +356,7 @@ lme_null = fitlme(T, 'Locomotion ~ 1 + (1|Mouse) + (1|Mouse:Run)');
 stats = compare(lme_null, lme_full);
 
 % Display results
-fprintf('\n=== OMNIBUS TEST RESULTS ===\n');
+fprintf('\n=== OMNIBUS TEST RESULTS: ORIENTATION ===\n');
 fprintf('P-Value for overall Orientation effect on Locomotion: %e\n', stats.pValue(2));
 disp(stats);
 
@@ -399,21 +385,30 @@ for p = 1:length(params_to_test)
             if isempty(run_table), continue; end
 
             param_vals = run_table.(param_name);
+            [~, ~, param_ranks] = unique(param_vals);
             locm_data = run_table.locm_forw_mps;
 
             for i = 1:length(param_vals)
                 trials = locm_data(i, :);
                 trials = trials(~isnan(trials))'; % Valid trials vector
 
+                if strcmpi(op.sf_tf_predictor_mode, 'ordinal')
+                    val = param_ranks(i);
+                elseif strcmpi(op.sf_tf_predictor_mode, 'continuous')
+                    val = double(param_vals(i));
+                else
+                    error('Invalid op.sf_tf_predictor_mode: "%s". Must be ''ordinal'' or ''continuous''.', op.sf_tf_predictor_mode);
+                end
+
                 all_locm = [all_locm; trials];
-                all_param_vals = [all_param_vals; repmat(double(param_vals(i)), length(trials), 1)];
+                all_param_vals = [all_param_vals; repmat(val, length(trials), 1)];
                 all_mice = [all_mice; repmat({mouse_id}, length(trials), 1)];
                 all_runs = [all_runs; repmat(r, length(trials), 1)];
             end
         end
     end
 
-    % 2. Build table keeping with stimparam values
+    % 2. Build table with predictor values matching op.sf_tf_predictor_mode
     T = table(all_locm, all_param_vals, categorical(all_mice), categorical(all_runs), ...
         'VariableNames', {'Locomotion', 'ParamVal', 'Mouse', 'Run'});
 
@@ -427,11 +422,15 @@ for p = 1:length(params_to_test)
     stats = compare(lme_null, lme_full);
 
     % Display Results
-    fprintf('\n=== CONTINUOUS LINEAR TEST RESULTS: %s ===\n', upper(param_name));
+    fprintf('\n=== %s LINEAR TEST RESULTS: %s ===\n', upper(op.sf_tf_predictor_mode), upper(param_name));
     fprintf('P-Value for overall %s effect on Locomotion: %e\n', upper(param_name), stats.pValue(2));
     disp(stats);
 
     % Display estimated slope coefficient
     slope_est = lme_full.Coefficients.Estimate(2);
-    fprintf('Estimated Slope: %.6f speed units per %s unit\n', slope_est, param_name);
+    if strcmpi(op.sf_tf_predictor_mode, 'ordinal')
+        fprintf('Estimated Slope: %.6f speed units per %s rank\n', slope_est, param_name);
+    else
+        fprintf('Estimated Slope: %.6f speed units per %s unit\n', slope_est, param_name);
+    end
 end
